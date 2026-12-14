@@ -10,6 +10,23 @@ import { fmt, fmtKg } from './rng.js';
 
 const el = (id) => document.getElementById(id);
 
+// 12 ledger honours, earned from the real state — never granted, only read.
+export const HONOURS = [
+  ['First Entry', (s) => s.totals.caught >= 1],
+  ['Century Net', (s) => s.totals.caught >= 100],
+  ['Five Hundred Fish', (s) => s.totals.caught >= 500],
+  ['The Releaser', (s) => s.totals.released >= 50],
+  ['Two Hundred Returned', (s) => s.totals.released >= 200],
+  ['Half the Ledger', (s) => collectionCount(s) >= 48],
+  ['Ninety-Six Complete', (s) => collectionCount(s) >= 96],
+  ['Legend Touched', (s) => s.legendsCaught.size >= 1],
+  ['Five Legends', (s) => s.legendsCaught.size >= 5],
+  ['All Eighteen', (s) => s.legendsCaught.size >= 18],
+  ['Rich Water', (s) => s.totals.earned >= 50000],
+  ['Leviathan Keeper', (s) => s.ledger.some((f) => f.stage >= 4)],
+];
+export const honoursEarned = (s) => HONOURS.filter(([, test]) => test(s));
+
 export function renderHud(s) {
   const w = water(s), wx = weatherOf(s);
   el('hud').innerHTML = `
@@ -35,28 +52,36 @@ export function renderLog(s) {
     return `<div class="log-cell ${e ? 'got' : 'miss'}" style="--rc:${sp.rarityColor}" title="${sp.name} — ${sp.note}">
       ${fishSvg(sp, { caught: !!e, tag: !!(e && e.released) })}
       <b>${e ? sp.name : '??? ' + sp.familyName}</b>
-      <i>${e ? `×${e.count} · best ${fmtKg(e.bestKg)}${e.released ? ` · §${e.released} released` : ''}` : sp.rarityLabel}</i>
+      <i>${e ? `×${e.count} · ${fmtKg(e.bestKg)}${e.released ? ` · §${e.released}` : ''}` : sp.rarityLabel}</i>
     </div>`;
   }).join('');
   const legends = LEGENDS.map((l) => {
     const got = s.legendsCaught.has(l.id);
-    return `<div class="legend-row ${got ? 'got' : ''}"><b>${got ? '★' : '☆'} ${l.name}</b><span>${l.condition}</span></div>`;
+    return `<div class="legend-row ${got ? 'got' : ''}" title="${l.condition}"><b>${got ? '★' : '☆'} ${l.name}</b><span>${l.condition}</span></div>`;
   }).join('');
   const contracts = s.contracts.map((c) => `
     <div class="contract ${c.done ? 'done' : ''}"><b>${c.title}</b><span>${c.text}</span>
     <i>${c.done ? 'PAID' : `${Math.min(c.progress, c.target)}/${c.target}`} · ◉${fmt(c.reward)}</i></div>`).join('');
+  const honours = honoursEarned(s);
   el('panel').innerHTML = `
-    <div class="panel-head"><h2>📖 The Ledger — Collection ${caught}/96 species · ${s.ledger.length} marked fish growing · ★ ${s.legendsCaught.size}/18 legends</h2>
+    <div class="panel-head"><h2>📖 The Ledger — ${caught}/96 species · § ${s.ledger.length} marked &amp; growing · ★ ${s.legendsCaught.size}/18 legends</h2>
     <button data-act="close">✕ Close [Esc]</button></div>
+    <div class="records">
+      <span><b>${fmt(s.totals.caught)}</b> fish caught</span>
+      <span><b>${fmt(s.totals.released)}</b> released to grow</span>
+      <span><b>◉ ${fmt(s.totals.earned)}</b> lifetime earnings</span>
+      <span><b>${s.today.caught} today</b> · ◉ ${fmt(s.today.earned)} earned</span>
+      <span><b>${s.today.bestName || '—'} ${s.today.bestKg ? fmtKg(s.today.bestKg) : ''}</b> best today</span>
+      <span><b>🏆 ${honours.length}/12</b> ledger honours</span>
+    </div>
     <div class="log-layout">
       <div class="log-grid">${cells}</div>
       <aside class="log-side">
-        <h3>★ 18 Legends</h3><div class="legend-list">${legends}</div>
+        <h3>★ 18 Legends — hover for the condition</h3><div class="legend-list">${legends}</div>
         <h3>Contracts today</h3>${contracts}
-        <h3>Marked &amp; growing (§)</h3>
-        ${s.ledger.length ? s.ledger.slice(-8).reverse().map((f) =>
-          `<div class="contract"><b>${f.name}</b><span>stage ${f.stage} · ${fmtKg(f.kg)} · ${WATERS.find((w) => w.id === f.waterId).name}</span><i>returns ~${(1.35 + f.stage * 0.3).toFixed(1)}× bigger</i></div>`).join('')
-          : '<p class="dim">Release a fish to enter it in the Ledger. It returns bigger, gold-tagged.</p>'}
+        <h3>🏆 Honours ${honours.length}/12</h3>
+        <div class="honours">${HONOURS.map(([name, test]) =>
+          `<span class="${test(s) ? 'got' : ''}">${test(s) ? '✦' : '·'} ${name}</span>`).join('')}</div>
       </aside>
     </div>`;
 }
@@ -65,10 +90,16 @@ function shopCard(s, item, kind, stats) {
   const owned = s.owned.has(item.id) || s.upgrades.has(item.id);
   const equipped = s.rodId === item.id || s.reelId === item.id || s.lineId === item.id || s.baitId === item.id;
   const afford = s.coins >= item.price;
+  const power = item.attraction ? item.attraction / 1.9
+    : item.power ? item.power / 2.5 : item.drag ? item.drag / 121
+    : item.strength ? item.strength / 40 : 0.72;
+  const grade = item.price >= 1400 ? '◆◆◆◆◆' : item.price >= 480 ? '◆◆◆◆◇'
+    : item.price >= 180 ? '◆◆◆◇◇' : item.price > 0 ? '◆◆◇◇◇' : '◆◇◇◇◇';
   return `<button class="shop-card ${equipped ? 'equipped' : ''} ${!owned && !afford ? 'cant' : ''}"
     data-act="buy" data-kind="${kind}" data-id="${item.id}">
     <b>${item.name}</b><span>${stats}</span>
-    <i>${equipped ? 'EQUIPPED' : owned ? 'OWNED — equip' : `◉ ${fmt(item.price)}`}</i></button>`;
+    <span class="powerbar"><span style="width:${Math.round(Math.min(1, power) * 100)}%"></span></span>
+    <i>${grade} · ${equipped ? 'EQUIPPED' : owned ? 'OWNED — equip' : `◉ ${fmt(item.price)}`}</i></button>`;
 }
 
 export function renderShop(s, tab = 'rods') {
@@ -129,6 +160,17 @@ export function renderCatchCard(s, fish, isNew) {
       <p>${sp.note}. ${fish.markedTag
         ? 'Your gold tag, your scar — it grew exactly as the Ledger promised.'
         : 'Release it and the Ledger marks it: it returns bigger, rarer, gold-tagged.'}</p>
+      <div class="growth">
+        ${[0, 1, 2, 3, 4].map((stage) => `<span class="${stage <= fish.growthStage ? 'on' : ''}">
+          <b>§${stage}</b><i>${stage === 0 ? 'wild' : stage === 4 ? 'LEVIATHAN' : 'growing'}</i></span>`).join('<em>→</em>')}
+      </div>
+      <div class="dayworth">
+        <span><b>${s.today.caught}</b> caught today</span>
+        <span><b>◉ ${fmt(s.today.earned)}</b> day so far</span>
+        <span><b>${s.today.kept} kept · ${s.today.released} released</b></span>
+        <span><b>§ ${s.ledger.length}</b> marked &amp; growing</span>
+        <span><b>★ ${s.legendsCaught.size}/18</b> legends</span>
+      </div>
       <div class="catch-actions">
         <button data-act="keep" class="keep">💰 KEEP — sell ◉${fmt(fish.price)} [K]</button>
         <button data-act="release" class="release">§ RELEASE — grows ~${(1.35 + (fish.growthStage + 1) * 0.3).toFixed(1)}× [R]</button>

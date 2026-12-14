@@ -93,6 +93,42 @@ export function drawFish(ctx, sp, x, y, size, opts = {}) {
     ctx.globalAlpha = alpha;
   }
 
+  // Painted detail: wet highlight, lateral line, scale lace, amber rim
+  if (!silhouette) {
+    ctx.save(); bodyPath(ctx, L, D, b.snout); ctx.clip();
+    const sheen = ctx.createLinearGradient(0, -D * 1.1, 0, D * 0.4);
+    sheen.addColorStop(0, 'rgba(255,226,175,.75)');
+    sheen.addColorStop(0.32, 'rgba(255,226,175,.16)');
+    sheen.addColorStop(1, 'rgba(10,18,38,.28)');
+    ctx.fillStyle = sheen; ctx.fillRect(-L, -D * 1.2, L * 2.1, D * 2.4);
+    ctx.strokeStyle = 'rgba(255,244,214,.34)'; ctx.lineWidth = 1.2;
+    for (let r = 0; r < 5; r++) for (let i = 0; i < 13; i++) {
+      ctx.beginPath();
+      ctx.arc(-L * 0.78 + i * L * 0.13 + (r % 2) * L * 0.06, -D * 0.72 + r * D * 0.34, L * 0.075, 0.3, 2.8);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(20,26,40,.55)'; ctx.lineWidth = Math.max(1.4, size * 0.008);
+    ctx.beginPath(); ctx.moveTo(-L * 0.82, D * 0.02);
+    ctx.quadraticCurveTo(0, -D * 0.14, L * 0.72, -D * 0.05); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,240,200,.8)'; ctx.lineWidth = 1.1;
+    for (let i = 0; i < 18; i++) {
+      const x = -L * 0.78 + i * L * 0.085;
+      ctx.beginPath(); ctx.moveTo(x, -D * 0.08); ctx.lineTo(x + 3, D * 0.04); ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,196,110,.9)'; ctx.lineWidth = Math.max(1.6, size * 0.009);
+    ctx.beginPath();
+    ctx.moveTo(L * 0.98, -D * 0.08);
+    ctx.bezierCurveTo(L * 0.55, -D * 1.08, -L * 0.25, -D * 1.14, -L * 0.8, -D * 0.34);
+    ctx.stroke();
+    // Fin rays in the tail
+    ctx.strokeStyle = 'rgba(255,230,190,.45)'; ctx.lineWidth = 1.2;
+    for (let i = -4; i <= 4; i++) {
+      ctx.beginPath(); ctx.moveTo(-L * 0.8, 0);
+      ctx.lineTo(-L * 0.8 - (L * 0.42 * b.tail + 4) * 0.92, i * D * 0.24 * (1 + b.tail * 0.5)); ctx.stroke();
+    }
+  }
+
   // Pectoral fin
   ctx.fillStyle = cDark;
   ctx.beginPath();
@@ -105,7 +141,7 @@ export function drawFish(ctx, sp, x, y, size, opts = {}) {
   ctx.beginPath(); ctx.arc(L * 0.52, 0, D * 0.78, -1.1, 1.1); ctx.stroke();
   if (!silhouette) {
     ctx.fillStyle = '#10181d';
-    ctx.beginPath(); ctx.arc(L * 0.74, -D * 0.28, Math.max(2, size * 0.028), 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(L * 0.74, -D * 0.28, Math.min(7, Math.max(2, size * 0.02)), 0, 7); ctx.fill();
     ctx.fillStyle = '#fff';
     ctx.beginPath(); ctx.arc(L * 0.75, -D * 0.34, Math.max(1, size * 0.01), 0, 7); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,.5)';
@@ -124,13 +160,13 @@ export function drawFish(ctx, sp, x, y, size, opts = {}) {
   // The Ledger's marks: gold tag + release scar
   if (tag) {
     ctx.fillStyle = '#ffd94d'; ctx.strokeStyle = '#a87a10'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(-L * 0.55, -D * 0.55, size * 0.055, 0, 7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#7a5808'; ctx.font = `900 ${size * 0.07}px Georgia, serif`;
+    ctx.beginPath(); ctx.arc(-L * 0.55, -D * 0.55, Math.min(15, size * 0.045), 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#7a5808'; ctx.font = `900 ${Math.min(19, size * 0.06)}px Georgia, serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('§', -L * 0.55, -D * 0.55);
   }
   if (scar) {
-    ctx.strokeStyle = 'rgba(255,240,220,.85)'; ctx.lineWidth = Math.max(2, size * 0.016);
+    ctx.strokeStyle = 'rgba(255,240,220,.65)'; ctx.lineWidth = Math.max(1.6, size * 0.007);
     ctx.beginPath();
     ctx.moveTo(L * 0.05, -D * 0.55); ctx.lineTo(L * 0.16, -D * 0.1); ctx.lineTo(L * 0.06, D * 0.35);
     ctx.stroke();
@@ -171,7 +207,7 @@ export function fishSvg(sp, { caught = true, tag = false } = {}) {
     <path d="M ${-L * 0.8} 0 L ${-L * 0.8 - tw} ${-th} Q ${-L * 0.8 - tw * 0.55} 0 ${-L * 0.8 - tw} ${th} Z" fill="${cDark}"/>
     <path d="M ${-L * 0.45} ${-D * 0.92} Q ${-L * 0.05} ${-D * (1.25 + b.fin * 0.85)} ${L * 0.38} ${-D * 0.88} Q 0 ${-D * 0.7} ${-L * 0.45} ${-D * 0.92} Z" fill="${cDark}"/>
     <path d="M ${L} 0 C ${L * 0.6} ${-D * 1.05}, ${-L * 0.25} ${-D * 1.12}, ${-L * 0.82} ${-D * 0.32} L ${-L * 0.82} ${D * 0.32} C ${-L * 0.25} ${D * 1.12}, ${L * 0.55} ${D * 1.05}, ${L} 0 Z" fill="url(#${id})"/>
-    <g clip-path="url(#${id}c)">${pattern}</g>
+    <g clip-path="url(#${id}c)">${pattern}<ellipse cx="0" cy="${-D * 0.72}" rx="${L * 0.92}" ry="${D * 0.42}" fill="rgba(255,230,180,.5)"/><path d="M ${-L * 0.82} ${D * 0.02} Q 0 ${-D * 0.16} ${L * 0.72} ${-D * 0.05}" fill="none" stroke="rgba(20,26,40,.55)" stroke-width="1.6"/></g>
     <ellipse cx="${L * 0.32}" cy="${D * 0.42}" rx="${L * 0.2}" ry="${D * 0.34}" fill="${cDark}" transform="rotate(40 ${L * 0.32} ${D * 0.42})"/>
     ${caught ? `<circle cx="${L * 0.74}" cy="${-D * 0.28}" r="3" fill="#10181d"/><circle cx="${L * 0.75}" cy="${-D * 0.36}" r="1.1" fill="#fff"/>` : ''}
     ${tag ? `<circle cx="${-L * 0.55}" cy="${-D * 0.55}" r="6" fill="#ffd94d" stroke="#a87a10"/><text x="${-L * 0.55}" y="${-D * 0.55 + 3}" font-size="8" font-weight="900" text-anchor="middle" fill="#7a5808">§</text>` : ''}
