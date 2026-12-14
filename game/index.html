@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leviathan Ledger — every fish you release grows the next one</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="scene" width="1280" height="800"></canvas>
+  <header id="hud"></header>
+  <div id="banner"></div>
+  <div id="fightbar"></div>
+  <div id="catchcard"></div>
+  <section id="panel" class="hidden"></section>
+  <footer id="gearline"></footer>
+  <nav id="actions">
+    <button data-act="cast">🎣 Cast [Space]</button>
+    <button data-act="log">📖 Ledger 96 [L]</button>
+    <button data-act="shop">🛒 Shop 40 baits [B]</button>
+    <button data-act="waters">🗺 8 Waters [M]</button>
+    <button data-act="help">? How to fish [H]</button>
+    <button data-act="mute">🔊 [N]</button>
+  </nav>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
